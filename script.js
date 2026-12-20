@@ -60,6 +60,7 @@ const setActiveNavigation = (activeLink) => {
 };
 
 const updateActiveNavigation = () => {
+  if (document.body.classList.contains("album-mode")) return;
   if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) {
     setActiveNavigation(navigationLinks.find((link) => link.hash === '#booking'));
     return;
@@ -616,7 +617,7 @@ if (albumShell && albumControls) {
   albumTotal.textContent = String(albumPages.length).padStart(2, '0');
 
   const pageForHash = (hash) => {
-    const target = hash && document.querySelector(hash);
+    const target = hash && document.getElementById(hash === '#live' ? 'videos' : hash.slice(1));
     if (!target) return null;
     return target.classList.contains('album-page') ? target : target.closest('.album-page');
   };
