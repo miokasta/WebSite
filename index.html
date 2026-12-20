@@ -9,16 +9,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Jost:wght@200;300;400;500&family=Manrope:wght@300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20260818-05">
+  <link rel="stylesheet" href="journey.css?v=1219a">
 </head>
-<body class="intro-active">
-  <div class="site-intro" aria-label="MIOKASTA introduction">
-    <div class="site-intro-mark" aria-hidden="true">
-      <i class="site-intro-ring"></i>
-      <span>MIOKΛSTΛ</span>
-      <b></b>
-    </div>
-  </div>
-  <div class="ambient" aria-hidden="true"></div>
+<body class="journey">
+  <div class="sky" aria-hidden="true"><div class="sky-art"></div><div class="sky-light"></div></div>
   <header class="site-header">
     <a class="wordmark" href="#home" aria-label="MIOKASTA home">MIOKASTA</a>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span class="sr-only">Menu</span></button>
@@ -31,7 +25,7 @@
     </div>
   </header>
 
-  <main id="album" class="page-shell" aria-label="MIOKASTA album-style website">
+  <main id="album" class="page-shell" aria-label="Miokasta music and live sets">
     <section id="home" class="panel hero-panel reveal" data-album-title="Cover" aria-label="MIOKASTA introduction">
       <div class="hero-atmosphere" aria-hidden="true">
         <span class="hero-stars"></span>
@@ -40,7 +34,6 @@
         <i class="hero-orbit hero-orbit-three"></i>
         <span class="hero-prism-sweep"></span>
       </div>
-      <button class="circle-arrow hero-prev" aria-label="Previous hero slide">‹</button>
       <div class="hero-copy">
         <p class="kicker">MELODIC HOUSE<br>PROGRESSIVE HOUSE &amp; TECHNO</p>
         <h1>MIOKASTA</h1>
@@ -48,12 +41,7 @@
         <div class="button-row"><a class="button button-black" href="#latest">Listen to Darkai</a><a class="button button-ghost" href="press-kit.html">Press kit</a></div>
         <div class="platform-line service-pills"><a href="https://open.spotify.com/artist/4Axv4C59OL7xrATnB699ff" target="_blank" rel="noopener"><img src="assets/icons/spotify.svg" alt="">Spotify</a><a href="https://www.beatport.com/artist/miokasta/874134" target="_blank" rel="noopener"><img src="assets/icons/beatport.svg" alt="">Beatport</a><a href="https://soundcloud.com/miokasta" target="_blank" rel="noopener"><img src="assets/icons/soundcloud.svg" alt="">SoundCloud</a><a href="https://www.youtube.com/@miokasta" target="_blank" rel="noopener"><img src="assets/icons/youtube.svg" alt="">YouTube</a><a href="https://www.instagram.com/miokasta_ofc" target="_blank" rel="noopener"><img src="assets/icons/instagram.svg" alt="">Instagram</a></div>
       </div>
-      <div class="hero-portrait">
-        <div class="prism-ring ring-one"></div><div class="prism-ring ring-two"></div><div class="lens-flare"></div>
-      </div>
-      <div class="slide-number"><strong>01</strong><span>/04</span></div>
-      <button class="circle-arrow hero-next" aria-label="Next hero slide">›</button>
-      <div class="pagination hero-pagination" aria-label="Hero slider position"><i class="active"></i><i></i><i></i></div>
+      <a class="drift-link" href="#latest" aria-label="Scroll to Darkai"><span></span>Scroll</a>
     </section>
 
     <section id="latest" class="panel latest-panel reveal" data-album-title="Latest release">
@@ -141,7 +129,7 @@
       <div class="pagination soundcloud-pagination" aria-label="SoundCloud carousel position"><i class="active"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </section>
 
-    <section id="videos" class="panel video-gallery-panel reveal" data-album-title="Live sets">
+    <section id="videos" class="panel video-gallery-panel reveal" data-album-title="Live sets"><span id="live" aria-hidden="true"></span>
       <div class="panel-title"><h2>Live sets</h2><a href="https://www.youtube.com/@miokasta" target="_blank" rel="noopener">View channel</a></div>
       <div class="video-gallery-wrap">
         <div class="video-gallery-track video-stack" aria-label="MIOKASTA video collection">
@@ -164,7 +152,7 @@
     <section id="about" class="panel about-panel reveal" data-album-title="About">
       <div class="about-copy"><h2>About</h2><p><span class="brand-name brand-inline">MIOKASTA</span> is a Toronto-based DJ and electronic music producer blending melodic house, progressive house, tech house and melodic techno. His sound combines hypnotic grooves, emotional melodies and driving dancefloor energy. He is the founder of Euphoria Sonics and Rapture Tech House—independent projects connecting original music, events and broadcast DJ sets. His releases have appeared on Progressive Vibes Music, dublucid, GAME OF TONES and Flowing Movement Music.</p><a class="button button-ghost about-booking-button" href="press-kit.html">Press kit &amp; booking</a></div>
       <div class="about-gallery-stack">
-      <div id="live" class="about-gallery" aria-label="MIOKASTA Instagram photo carousel">
+      <div class="about-gallery" aria-label="MIOKASTA Instagram photo carousel">
         <div class="about-photo-track">
           <a class="about-photo active" href="https://www.instagram.com/p/DZvmdoPj4OV/" target="_blank" rel="noopener"><img src="assets/instagram/instagram-02.jpg" alt="MIOKASTA leading a live set while the second DJ stands side-on"></a>
           <a class="about-photo" href="https://www.instagram.com/p/DS2sBzdj1gh/" target="_blank" rel="noopener"><img src="assets/instagram/instagram-06.jpg" alt="MIOKASTA performing beneath warm lanterns at a different venue"></a>
@@ -198,14 +186,7 @@
     <div class="footer-links"><h3>Links</h3><a href="#music">Music</a><a href="#about">About</a><a href="#videos">Live sets</a><a href="press-kit.html">Press kit</a><a href="#booking">Booking</a></div>
     <div class="footer-legal"><h3>Legal</h3><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a><a href="cookies.html">Cookies</a></div>
   </footer>
-  <nav class="album-controls" aria-label="Album page navigation">
-    <button class="album-page-prev" type="button" aria-label="Previous page">‹</button>
-    <span class="album-page-number"><b>01</b><i>/</i><em>08</em></span>
-    <span class="album-page-title" aria-live="polite">Cover</span>
-    <button class="album-page-next" type="button" aria-label="Next page">›</button>
-  </nav>
-  <div class="album-turn-fx" aria-hidden="true"><span></span></div>
   <div class="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=20261219-01"></script>
+  <script src="script.js?v=20261219-02"></script>
 </body>
 </html>

@@ -1,0 +1,69 @@
+/* Continuous stage. The body owns vertical scrolling. */
+html{scroll-behavior:smooth;scroll-padding-top:80px;background:#04050b}
+body.journey{background:#04050b!important;color:#f6f5ff;overflow-x:clip;isolation:isolate}
+.journey .sky,.journey .sky-art,.journey .sky-light{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.journey .sky{z-index:-1;background:radial-gradient(ellipse at 65% 44%,#14152a,transparent 72%),#03050e}
+.journey .sky-art{inset:-3%;background:linear-gradient(90deg,#050613bf,transparent 72%),linear-gradient(0deg,#03040c96,transparent 40%),url("assets/brand/miokasta-hero-presskit-clean.png") 55% 25%/cover no-repeat;will-change:transform,opacity}
+.journey .sky-light{inset:-32%;background:radial-gradient(ellipse 35% 16% at 70% 44%,#6554ff30,transparent),radial-gradient(ellipse 26% 18% at 25% 78%,#2783de24,transparent);will-change:transform}
+.journey .site-header{background:linear-gradient(#04050bf7,#04050bc9)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:none;border:0!important}
+.journey .page-shell,.journey #booking{width:min(91%,1360px)!important;margin:0 auto!important;padding:0!important;max-width:none!important}
+.journey .page-shell{display:block!important;overflow:visible!important}
+.journey .page-shell:before,.journey .panel:before,.journey .panel:after,.journey .hero-prism-sweep{display:none!important}
+body.journey .page-shell>section.panel,body.journey #booking.panel{
+  position:relative;isolation:isolate;height:auto!important;min-width:0;max-height:none!important;
+  background:transparent!important;border:none!important;box-shadow:none!important;border-radius:0!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible!important;
+  padding:clamp(54px,9vh,128px) 0!important;
+  transform:none!important;opacity:1!important;visibility:visible!important;transition:none!important;
+}
+.journey .page-shell>section> :not(.hero-atmosphere,.drift-link,#live){
+ translate:0 var(--flight-y,0px);scale:var(--flight-scale,1);opacity:var(--flight-alpha,1);
+ transform-origin:50% 50%;
+}
+.journey .page-shell>section:focus-within>*{translate:none!important;scale:1!important;opacity:1!important}
+body.journey #home.panel{display:flex!important;align-items:center;min-height:calc(100svh - 76px)!important;padding:40px 0 85px!important}
+.journey #home .hero-copy{width:min(710px,70%);padding:0!important;height:auto!important;min-height:0!important;overflow:visible;transform:translate3d(0,var(--drift,0px),0)!important;background:none!important}
+.journey #home h1{font-size:clamp(54px,8.4vw,129px)!important;line-height:1.1;letter-spacing:.03em;margin:20px 0 24px}
+.journey #home .kicker{font-size:clamp(10px,1vw,13px);line-height:1.65;letter-spacing:.21em}
+.journey #home .hero-statement{font-size:clamp(16px,1.55vw,23px);line-height:1.55;margin:0 0 24px}
+.journey #home .button-row{width:min(100%,355px);margin-top:0}
+.journey #home .button{font-size:11px!important}
+.journey #home .hero-atmosphere{mask-image:linear-gradient(transparent,#000 19%,#000 70%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 19%,#000 70%,transparent)}
+.journey .drift-link{position:absolute;bottom:25px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:13px;font:500 10px system-ui;letter-spacing:.24em;text-transform:uppercase;color:#e0dfff;z-index:5}
+.drift-link span{height:36px;width:1px;background:linear-gradient(transparent,#c7c0ff);animation:drift 2.6s ease-in-out infinite}
+@keyframes drift{50%{transform:translateY(7px);opacity:.45}}
+.journey #latest .official-cover,.journey #videos .video-gallery-wrap{transform:translate3d(0,var(--drift,0px),0)}
+.journey .panel-title{margin-bottom:30px}
+.journey #videos .video-gallery-wrap{padding:0!important}
+.journey #videos .video-stack{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;height:auto!important;overflow:visible}
+.journey #videos .video-gallery-card{display:block!important;min-width:0;width:100%!important;height:auto!important;opacity:1!important;transform:none!important;border:none;border-radius:12px;background:#0d0e1ad9}
+.journey #videos .video-youtube-link{display:block;width:100%;height:auto!important;aspect-ratio:16/9;overflow:hidden;position:relative}
+.journey #videos video{width:100%;height:100%;object-fit:cover;transition:transform .7s}
+.journey #videos a:hover video{transform:scale(1.055)}
+.journey #videos .video-gallery-caption{position:relative!important;display:grid;gap:10px;inset:auto!important;padding:16px;height:auto!important;white-space:normal;line-height:1.55}
+.journey #live{position:absolute;top:0}
+.journey #booking.site-footer{padding:64px 0 75px!important;display:grid;grid-template-columns:1.2fr 1.1fr .8fr .8fr;gap:28px;border-top:1px solid #ffffff26!important}
+.journey .site-footer a{overflow-wrap:anywhere}
+.journey a:focus-visible,.journey button:focus-visible{outline:2px solid #afa5ff;outline-offset:4px}
+@media(max-width:960px){
+ .journey #videos .video-stack{grid-template-columns:1fr}
+ .journey #booking.site-footer{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .journey .sky-art{background-position:66% center;filter:brightness(.73)}
+ .journey #home .hero-copy{width:100%}
+ .journey #home h1{font-size:11.5vw!important}
+ .journey #home .button-row .button{font-size:10px!important;padding:0 6px}
+ .journey #home .hero-statement{font-size:16px}
+ .journey #home .hero-orbit-one{opacity:.35}
+ .journey #home .service-pills{display:flex;flex-wrap:wrap;gap:6px}
+ .journey #home .service-pills a{font-size:9px;padding:0 8px}
+ .journey #booking.site-footer{gap:24px 12px;font-size:12px}
+ .journey #booking .email-link{white-space:normal}
+ .journey #latest .official-cover{max-width:90%!important;margin:0 auto}
+ .journey #music,.journey #remixes{min-width:0;overflow:clip!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto!important}
+ body.journey *,body.journey *::before,body.journey *::after{animation:none!important;transition:none!important}
+}

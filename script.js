@@ -1,50 +1,5 @@
 const menuButton = document.querySelector('.menu-toggle');
-let siteIntro = document.querySelector('.site-intro');
-let siteIntroTimer = 0;
-let siteIntroPrepareTimer = 0;
-let siteIntroBlackoutTimer = 0;
-let siteIntroLeaveTimer = 0;
 
-const playSiteIntro = (onReveal, onPrepare) => {
-  if (!siteIntro) {
-    if (onReveal) onReveal();
-    return;
-  }
-
-  window.clearTimeout(siteIntroTimer);
-  window.clearTimeout(siteIntroPrepareTimer);
-  window.clearTimeout(siteIntroBlackoutTimer);
-  window.clearTimeout(siteIntroLeaveTimer);
-
-  /* Replacing the small intro layer reliably restarts every ring/text animation in Safari. */
-  const restartedIntro = siteIntro.cloneNode(true);
-  siteIntro.replaceWith(restartedIntro);
-  siteIntro = restartedIntro;
-  siteIntro.classList.remove('is-blackout', 'is-leaving');
-  siteIntro.setAttribute('aria-hidden', 'false');
-  document.body.classList.add('intro-active');
-
-  /* Prepare the next cover while the opaque intro still completely hides the album. */
-  siteIntroPrepareTimer = window.setTimeout(() => {
-    if (onPrepare) onPrepare();
-  }, 3850);
-
-  /* Let the title disappear first, leaving a clean black frame before the cover is revealed. */
-  siteIntroBlackoutTimer = window.setTimeout(() => {
-    siteIntro.classList.add('is-blackout');
-  }, 4400);
-
-  siteIntroTimer = window.setTimeout(() => {
-    if (onReveal) onReveal();
-    window.requestAnimationFrame(() => siteIntro.classList.add('is-leaving'));
-    siteIntroLeaveTimer = window.setTimeout(() => {
-      siteIntro.setAttribute('aria-hidden', 'true');
-      document.body.classList.remove('intro-active');
-    }, 720);
-  }, 5000);
-};
-
-playSiteIntro();
 
 const navigation = document.querySelector('.site-nav');
 const siteHeader = document.querySelector('.site-header');
@@ -60,25 +15,13 @@ const setActiveNavigation = (activeLink) => {
 };
 
 const updateActiveNavigation = () => {
-  if (document.body.classList.contains("album-mode")) return;
-  if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) {
-    setActiveNavigation(navigationLinks.find((link) => link.hash === '#booking'));
-    return;
+  const bound = siteHeader.offsetHeight + innerHeight * .24;
+  let active = navigationLinks[0];
+  for (const link of navigationLinks) {
+    if (document.querySelector(link.hash).getBoundingClientRect().top <= bound) active = link;
   }
-
-  const marker = window.scrollY + siteHeader.offsetHeight + 24;
-  const positions = navigationLinks.map((link) => {
-    const target = document.querySelector(link.hash);
-    let top = link.hash === '#home' ? 0 : window.scrollY + target.getBoundingClientRect().top;
-    if (link.hash === '#live') {
-      const about = document.querySelector('#about');
-      top = window.scrollY + about.getBoundingClientRect().top + Math.max(150, about.offsetHeight * 0.52);
-    }
-    return { link, top };
-  }).sort((a, b) => a.top - b.top);
-
-  const current = positions.reduce((active, item) => item.top <= marker ? item : active, positions[0]);
-  setActiveNavigation(current.link);
+  if (scrollY + innerHeight >= document.documentElement.scrollHeight - 4) active = navigationLinks[navigationLinks.length-1];
+  if (!active.classList.contains('active') || !active.hasAttribute('aria-current')) setActiveNavigation(active);
 };
 
 let navigationFrame;
@@ -105,16 +48,7 @@ navigation.querySelectorAll('a').forEach((link) => {
   });
 });
 
-const revealObserver = new IntersectionObserver((entries) => {
-  entries.forEach((entry) => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('visible');
-      revealObserver.unobserve(entry.target);
-    }
-  });
-}, { threshold: 0.1 });
 
-document.querySelectorAll('.reveal').forEach((element) => revealObserver.observe(element));
 
 const track = document.querySelector('.music-track');
 const releaseCards = [...track.querySelectorAll('.release-card')];
@@ -164,17 +98,7 @@ document.querySelectorAll('[data-platform]').forEach((link) => {
   });
 });
 
-let heroSlide = 0;
-const heroDots = [...document.querySelectorAll('.hero-pagination i')];
-const heroNumber = document.querySelector('.slide-number strong');
-const updateHero = (direction) => {
-  heroSlide = (heroSlide + direction + heroDots.length) % heroDots.length;
-  heroDots.forEach((dot, index) => dot.classList.toggle('active', index === heroSlide));
-  heroNumber.textContent = String(heroSlide + 1).padStart(2, '0');
-};
 
-document.querySelector('.hero-prev').addEventListener('click', () => updateHero(-1));
-document.querySelector('.hero-next').addEventListener('click', () => updateHero(1));
 
 document.querySelector('#newsletter-form').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -573,270 +497,46 @@ if (aboutGallery) {
     startAboutCarousel();
   }, { passive: true });
   showAboutPhoto(0);
-  showAboutPhoto(0);
   startAboutCarousel();
 }
 
-/* Album navigation: each major section behaves like a separate page. */
-const albumShell = document.querySelector('#album');
-const albumControls = document.querySelector('.album-controls');
-if (albumShell && albumControls) {
-  document.body.classList.add('album-mode');
 
-  const albumPages = [...albumShell.querySelectorAll(':scope > section'), document.querySelector('#booking')].filter(Boolean);
-  const albumNumber = albumControls.querySelector('.album-page-number b');
-  const albumTotal = albumControls.querySelector('.album-page-number em');
-  const albumTitle = albumControls.querySelector('.album-page-title');
-  const albumPrev = albumControls.querySelector('.album-page-prev');
-  const albumNext = albumControls.querySelector('.album-page-next');
-  const albumNavGroups = {
-    home: '#home', latest: '#home', music: '#music', remixes: '#music',
-    videos: '#videos', about: '#videos', community: '#booking', booking: '#booking'
-  };
-  let albumIndex = 0;
-  let albumLocked = false;
-  let albumTouchX = 0;
-  let albumTouchY = 0;
-  let albumTouchScrollTop = 0;
-  let albumTouchPageIndex = 0;
-  let albumLastWheelAt = 0;
-  let albumPageHoldUntil = 0;
-  let albumExitArmPage = -1;
-  let albumExitArmDirection = 0;
-  let albumExitArmExpires = 0;
-  let albumExitCueTimer = 0;
-  let albumTurnTimer = 0;
-  let albumUnlockTimer = 0;
-  let albumTransitionReadyAt = 0;
-  let albumWrapCleanupTimer = 0;
-
-  albumPages.forEach((page, index) => {
-    page.classList.add('album-page');
-    page.setAttribute('aria-hidden', index === 0 ? 'false' : 'true');
-  });
-  albumTotal.textContent = String(albumPages.length).padStart(2, '0');
-
-  const pageForHash = (hash) => {
-    const target = hash && document.getElementById(hash === '#live' ? 'videos' : hash.slice(1));
-    if (!target) return null;
-    return target.classList.contains('album-page') ? target : target.closest('.album-page');
-  };
-
-  const syncAlbumNavigation = (page) => {
-    const pageKey = page.id || 'home';
-    const navHash = albumNavGroups[pageKey] || '#home';
-    const navLink = navigationLinks.find((link) => link.hash === navHash);
-    if (navLink) setActiveNavigation(navLink);
-  };
-
-  const scheduleAlbumUnlock = () => {
-    window.clearTimeout(albumUnlockTimer);
-    const transitionWait = Math.max(0, albumTransitionReadyAt - Date.now());
-    const wheelWait = Math.max(0, 420 - (Date.now() - albumLastWheelAt));
-    const wait = Math.max(transitionWait, wheelWait);
-    albumUnlockTimer = window.setTimeout(() => {
-      const stillReceivingWheelMomentum = Date.now() - albumLastWheelAt < 420;
-      if (Date.now() < albumTransitionReadyAt || stillReceivingWheelMomentum) {
-        scheduleAlbumUnlock();
-        return;
-      }
-      albumLocked = false;
-    }, Math.max(24, wait));
-  };
-
-  const resetAlbumExitArm = () => {
-    albumExitArmPage = -1;
-    albumExitArmDirection = 0;
-    albumExitArmExpires = 0;
-    document.body.classList.remove('is-album-paused');
-    window.clearTimeout(albumExitCueTimer);
-  };
-
-  const confirmAlbumExit = (direction, isFreshGesture = true) => {
-    if (direction < 0 && albumIndex === 0) return false;
-    const now = Date.now();
-    const sameArmedExit = albumExitArmPage === albumIndex
-      && albumExitArmDirection === direction
-      && now < albumExitArmExpires;
-    if (sameArmedExit) return isFreshGesture;
-    albumExitArmPage = albumIndex;
-    albumExitArmDirection = direction;
-    albumExitArmExpires = now + 2400;
-    document.body.classList.remove('is-album-paused');
-    void document.body.offsetWidth;
-    document.body.classList.add('is-album-paused');
-    window.clearTimeout(albumExitCueTimer);
-    albumExitCueTimer = window.setTimeout(() => {
-      document.body.classList.remove('is-album-paused');
-    }, 720);
-    return false;
-  };
-
-  const showAlbumPage = (nextIndex, options = {}) => {
-    const previousIndex = albumIndex;
-    const wrapsForward = nextIndex >= albumPages.length;
-    const normalizedIndex = wrapsForward
-      ? 0
-      : Math.max(0, Math.min(albumPages.length - 1, nextIndex));
-    if (normalizedIndex === albumIndex && document.body.classList.contains('album-ready')) return;
-
-    const direction = wrapsForward || normalizedIndex >= albumIndex ? 1 : -1;
-    const directionName = direction > 0 ? 'forward' : 'backward';
-    albumIndex = normalizedIndex;
-    resetAlbumExitArm();
-    albumShell.dataset.direction = directionName;
-    document.body.dataset.albumDirection = directionName;
-    document.body.classList.toggle('is-wrapping-forward', wrapsForward);
-    document.body.classList.remove('is-page-turning');
-    void document.body.offsetWidth;
-    document.body.classList.add('is-page-turning');
-    window.clearTimeout(albumTurnTimer);
-    albumTurnTimer = window.setTimeout(() => {
-      document.body.classList.remove('is-page-turning');
-      document.body.classList.remove('is-wrapping-forward');
-    }, 1100);
-    albumPages.forEach((page, index) => {
-      const isActive = index === albumIndex;
-      const isBefore = wrapsForward ? !isActive : index < albumIndex;
-      page.classList.toggle('is-wrap-source', wrapsForward && index === previousIndex);
-      page.classList.toggle('is-active', isActive);
-      page.classList.toggle('is-before', isBefore);
-      page.classList.toggle('is-after', !wrapsForward && index > albumIndex);
-      page.setAttribute('aria-hidden', isActive ? 'false' : 'true');
-      window.clearTimeout(page.albumVisibilityTimer);
-      page.style.opacity = isActive ? '1' : '0';
-      page.style.visibility = 'visible';
-      page.style.pointerEvents = isActive ? 'auto' : 'none';
-      page.style.zIndex = isActive ? '100' : '1';
-      page.style.transform = isActive
-        ? 'translate3d(0,0,0) rotateY(0deg)'
-        : isBefore
-          ? 'translate3d(-32%,0,-240px) rotateY(68deg) scale(.96)'
-          : 'translate3d(32%,0,-240px) rotateY(-68deg) scale(.96)';
-      page.style.filter = isActive ? 'none' : 'brightness(.32) saturate(.68) blur(.8px)';
-      if (isActive) page.scrollTop = 0;
-      else page.albumVisibilityTimer = window.setTimeout(() => {
-        if (!page.classList.contains('is-active')) page.style.visibility = 'hidden';
-      }, 1100);
+// Scroll remains native, including wheel, touch, browser history and keyboard.
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const art = document.querySelector('.sky-art');
+  const light = document.querySelector('.sky-light');
+  const sections = [...document.querySelectorAll('#album > section')];
+  let raf = 0;
+  const clamp = v => Math.max(0, Math.min(1, v));
+  function paint() {
+    raf = 0;
+    const h = Math.max(1,innerHeight);
+    const t = reduce.matches ? 0 : Math.max(0,scrollY / h);
+    const boxes = sections.map(el => el.getBoundingClientRect());
+    const depth = 1 - Math.exp(-t*.72);
+    art.style.transform = 'translate3d('+(-5*depth)+'%,'+(-3*depth)+'%,0) scale('+(1+depth*.34)+') rotate('+(-depth*9)+'deg)';
+    art.style.opacity = 1-.67*depth;
+    light.style.transform = 'translate3d('+(13*Math.sin(t*1.35))+'%,'+(8*Math.cos(t))+'%,0) rotate('+(t*13)+'deg)';
+    sections.forEach((section,i) => {
+      const box = boxes[i];
+      if (box.bottom < -h*.25 || box.top>h*1.25) return;
+      const enter = reduce.matches ? 0 : clamp((box.top/h-.50)/.55);
+      const leave = reduce.matches ? 0 : clamp((.33-box.bottom/h)/.44);
+      const z = enter*enter;
+      const offset = 54*z - 26*leave;
+      section.style.setProperty('--flight-y',offset+'px');
+      section.style.setProperty('--flight-scale',1-.092*z+.038*leave);
+      section.style.setProperty('--flight-alpha',1-.65*z-.68*leave);
+      section.style.setProperty('--drift',(i===0 ? Math.min(t,1)*68 : 21*enter-14*leave)+'px');
     });
-    window.clearTimeout(albumWrapCleanupTimer);
-    albumWrapCleanupTimer = window.setTimeout(() => {
-      albumPages.forEach((page) => page.classList.remove('is-wrap-source'));
-    }, 1250);
-
-    const activePage = albumPages[albumIndex];
-    albumPageHoldUntil = Date.now() + (activePage.id === 'videos' ? 2200 : activePage.id === 'remixes' ? 1800 : 1400);
-    albumNumber.textContent = String(albumIndex + 1).padStart(2, '0');
-    albumTitle.textContent = activePage.dataset.albumTitle || activePage.id || 'Page';
-    albumPrev.disabled = albumIndex === 0;
-    albumNext.disabled = false;
-    syncAlbumNavigation(activePage);
-
-    if (options.updateHash !== false && activePage.id) {
-      history.replaceState(null, '', `#${activePage.id}`);
-    }
-
-    albumLocked = true;
-    albumTransitionReadyAt = Date.now() + 1080;
-    scheduleAlbumUnlock();
-  };
-
-  const pageCanScroll = (page, direction) => {
-    if (page.scrollHeight <= page.clientHeight + 4) return false;
-    if (direction > 0) return page.scrollTop + page.clientHeight < page.scrollHeight - 4;
-    return page.scrollTop > 4;
-  };
-
-  const turnAlbumPage = (direction) => {
-    if (albumLocked) return;
-    const wrapsToCover = direction > 0 && albumIndex === albumPages.length - 1;
-    if (wrapsToCover) {
-      albumLocked = true;
-      resetAlbumExitArm();
-      playSiteIntro(
-        () => { albumLocked = false; },
-        () => { showAlbumPage(albumPages.length); }
-      );
-      return;
-    }
-    showAlbumPage(albumIndex + direction);
-  };
-
-  albumPrev.addEventListener('click', () => turnAlbumPage(-1));
-  albumNext.addEventListener('click', () => turnAlbumPage(1));
-
-  document.addEventListener('click', (event) => {
-    const link = event.target.closest('a[href^="#"]');
-    if (!link) return;
-    const targetPage = pageForHash(link.hash);
-    if (!targetPage) return;
-    event.preventDefault();
-    const targetIndex = albumPages.indexOf(targetPage);
-    if (targetIndex >= 0) showAlbumPage(targetIndex);
-    navigation.classList.remove('open');
-    menuButton.setAttribute('aria-expanded', 'false');
-  });
-
-  window.addEventListener('wheel', (event) => {
-    if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || Math.abs(event.deltaY) < 18) return;
-    if (event.target.closest('iframe,input,textarea,select')) return;
-    const direction = event.deltaY > 0 ? 1 : -1;
-    const activePage = albumPages[albumIndex];
-    if (pageCanScroll(activePage, direction)) return;
-    event.preventDefault();
-    const now = Date.now();
-    const isFreshGesture = now - albumLastWheelAt > 240;
-    albumLastWheelAt = now;
-    if (albumLocked) {
-      scheduleAlbumUnlock();
-      return;
-    }
-    if (now < albumPageHoldUntil) return;
-    if (!confirmAlbumExit(direction, isFreshGesture)) return;
-    turnAlbumPage(direction);
-  }, { passive: false });
-
-  window.addEventListener('keydown', (event) => {
-    if (event.target.matches('input,textarea,select') || event.target.closest('iframe')) return;
-    if (['ArrowDown', 'PageDown'].includes(event.key) || (event.key === ' ' && !event.shiftKey)) {
-      event.preventDefault();
-      turnAlbumPage(1);
-    }
-    if (['ArrowUp', 'PageUp'].includes(event.key) || (event.key === ' ' && event.shiftKey)) {
-      event.preventDefault();
-      turnAlbumPage(-1);
-    }
-  });
-
-  window.addEventListener('touchstart', (event) => {
-    albumTouchX = event.touches[0].clientX;
-    albumTouchY = event.touches[0].clientY;
-    albumTouchPageIndex = albumIndex;
-    albumTouchScrollTop = albumPages[albumIndex].scrollTop;
-  }, { passive: true });
-  window.addEventListener('touchend', (event) => {
-    const deltaX = event.changedTouches[0].clientX - albumTouchX;
-    const deltaY = event.changedTouches[0].clientY - albumTouchY;
-    if (Math.abs(deltaY) < 55 || Math.abs(deltaY) <= Math.abs(deltaX)) return;
-    const direction = deltaY < 0 ? 1 : -1;
-    const activePage = albumPages[albumIndex];
-    const startedOnCurrentPage = albumTouchPageIndex === albumIndex;
-    const couldScrollAtGestureStart = direction > 0
-      ? albumTouchScrollTop + activePage.clientHeight < activePage.scrollHeight - 4
-      : albumTouchScrollTop > 4;
-    if (Date.now() < albumPageHoldUntil) return;
-    if (startedOnCurrentPage && couldScrollAtGestureStart) return;
-    if (!pageCanScroll(activePage, direction) && confirmAlbumExit(direction)) turnAlbumPage(direction);
-  }, { passive: true });
-
-  window.addEventListener('hashchange', () => {
-    const targetPage = pageForHash(window.location.hash);
-    const targetIndex = albumPages.indexOf(targetPage);
-    if (targetIndex >= 0) showAlbumPage(targetIndex, { updateHash: false });
-  });
-
-  const initialPage = pageForHash(window.location.hash);
-  const initialIndex = albumPages.indexOf(initialPage);
-  showAlbumPage(initialIndex >= 0 ? initialIndex : 0, { updateHash: false });
-  requestAnimationFrame(() => document.body.classList.add('album-ready'));
-}
+  }
+  function schedule(){ if(!raf) raf=requestAnimationFrame(paint); }
+  window.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('resize',schedule);
+  window.addEventListener('pageshow',schedule);
+  window.addEventListener('load',schedule);
+  if (reduce.addEventListener) reduce.addEventListener('change',schedule);
+  if ('ResizeObserver' in window) new ResizeObserver(schedule).observe(document.querySelector('#album'));
+  paint();
+})();
