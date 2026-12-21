@@ -173,7 +173,7 @@ siteVideos.forEach((video) => {
 const siteVideoObserver = new IntersectionObserver((entries) => {
   entries.forEach((entry) => {
     const video = entry.target;
-    if (entry.isIntersecting) video.play().catch(() => {});
+    if (entry.isIntersecting && video.dataset.previewPaused !== 'true') video.play().catch(() => {});
     else video.pause();
   });
 }, { threshold: 0.25 });
@@ -254,6 +254,85 @@ if (youtubeFrames.length) {
 }
 
 const videoGalleryTrack = document.querySelector('.video-gallery-track');
+const liveControls = document.querySelector('.live-controls');
+if (videoGalleryTrack && liveControls) {
+  const liveSection = liveControls.closest('#videos');
+  const setButtons = [...liveControls.querySelectorAll('.live-set-picker button')];
+  const lightButtons = [...liveControls.querySelectorAll('.live-light-picker button')];
+  const screens = setButtons.map(button => document.getElementById(button.getAttribute('aria-controls')));
+  const previews = screens.map(screen => screen.querySelector('video'));
+  const previewToggle = liveControls.querySelector('.live-preview-toggle');
+  let activeSet = 0;
+  let touchStart;
+  let suppressTapUntil = 0;
+
+  function updatePreviewControl() {
+    previewToggle.textContent = previews[activeSet].paused ? 'Play preview' : 'Pause preview';
+  }
+
+  previews.forEach(video => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      video.autoplay = false;
+      video.dataset.previewPaused = 'true';
+      video.pause();
+    }
+    video.addEventListener('play', updatePreviewControl);
+    video.addEventListener('pause', updatePreviewControl);
+  });
+  previewToggle.addEventListener('click', () => {
+    const video = previews[activeSet];
+    if (video.paused) {
+      delete video.dataset.previewPaused;
+      video.play().catch(() => {});
+    } else {
+      video.dataset.previewPaused = 'true';
+      video.pause();
+    }
+  });
+
+  function setLighting(button) {
+    liveSection.dataset.lighting = button.dataset.lighting;
+    lightButtons.forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)));
+  }
+
+  function selectSet(index) {
+    activeSet = (index + screens.length) % screens.length;
+    screens.forEach((screen, i) => {
+      const selected = i === activeSet;
+      screen.hidden = !selected;
+      screen.classList.toggle('active', selected);
+      setButtons[i].setAttribute('aria-pressed', String(selected));
+      if (!selected) previews[i].pause();
+    });
+    setLighting(lightButtons[activeSet]);
+    updatePreviewControl();
+  }
+
+  setButtons.forEach((button, index) => button.addEventListener('click', () => selectSet(index)));
+  lightButtons.forEach(button => button.addEventListener('click', () => setLighting(button)));
+  videoGalleryTrack.addEventListener('pointerdown', event => {
+    if (event.isPrimary && event.pointerType === 'touch') touchStart = [event.clientX, event.clientY];
+  }, { passive: true });
+  videoGalleryTrack.addEventListener('pointercancel', () => { touchStart = undefined; });
+  videoGalleryTrack.addEventListener('pointerup', event => {
+    if (!touchStart || !event.isPrimary) return;
+    const dx = event.clientX - touchStart[0];
+    const dy = event.clientY - touchStart[1];
+    touchStart = undefined;
+    if (Math.abs(dx) < Math.max(56, 1.5 * Math.abs(dy))) return;
+    suppressTapUntil = performance.now() + 350;
+    selectSet(activeSet + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+  videoGalleryTrack.addEventListener('click', event => {
+    if (event.detail && performance.now() < suppressTapUntil) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, { capture: true });
+
+  selectSet(0);
+  liveControls.hidden = false;
+}
 if (videoGalleryTrack && !videoGalleryTrack.classList.contains('video-stack')) {
   const videoGalleryCards = [...videoGalleryTrack.querySelectorAll('.video-gallery-card')];
   const videoGalleryDots = [...document.querySelectorAll('.video-gallery-pagination i')];
@@ -429,7 +508,6 @@ if (aboutGallery) {
   const aboutThumbnailStrip = document.querySelector('.about-thumbnail-strip');
   let aboutIndex = 0;
   let aboutSwipeX = 0;
-  let aboutTimer;
   const aboutThumbs = aboutSlides.map((slide, index) => {
     const button = document.createElement('button');
     const sourceImage = slide.querySelector('img');
@@ -437,10 +515,7 @@ if (aboutGallery) {
     button.className = 'about-thumbnail';
     button.setAttribute('aria-label', `Show Instagram photo ${index + 1}`);
     button.innerHTML = `<img src="${sourceImage.src}" alt="">`;
-    button.addEventListener('click', () => {
-      showAboutPhoto(index);
-      startAboutCarousel();
-    });
+    button.addEventListener('click', () => showAboutPhoto(index));
     aboutThumbnailStrip?.appendChild(button);
     return button;
   });
@@ -472,32 +547,16 @@ if (aboutGallery) {
     }
     aboutNumber.textContent = String(aboutIndex + 1).padStart(2, '0');
   };
-  const startAboutCarousel = () => {
-    clearInterval(aboutTimer);
-    aboutTimer = setInterval(() => showAboutPhoto(aboutIndex + 1), 5500);
-  };
-
-  aboutGallery.querySelector('.about-prev').addEventListener('click', () => {
-    showAboutPhoto(aboutIndex - 1);
-    startAboutCarousel();
-  });
-  aboutGallery.querySelector('.about-next').addEventListener('click', () => {
-    showAboutPhoto(aboutIndex + 1);
-    startAboutCarousel();
-  });
-  aboutGallery.addEventListener('mouseenter', () => clearInterval(aboutTimer));
-  aboutGallery.addEventListener('mouseleave', startAboutCarousel);
+  aboutGallery.querySelector('.about-prev').addEventListener('click', () => showAboutPhoto(aboutIndex - 1));
+  aboutGallery.querySelector('.about-next').addEventListener('click', () => showAboutPhoto(aboutIndex + 1));
   aboutTrack.addEventListener('touchstart', (event) => {
     aboutSwipeX = event.touches[0].clientX;
-    clearInterval(aboutTimer);
   }, { passive: true });
   aboutTrack.addEventListener('touchend', (event) => {
     const distance = event.changedTouches[0].clientX - aboutSwipeX;
     if (Math.abs(distance) > 45) showAboutPhoto(aboutIndex + (distance < 0 ? 1 : -1));
-    startAboutCarousel();
   }, { passive: true });
   showAboutPhoto(0);
-  startAboutCarousel();
 }
 
 
@@ -511,6 +570,7 @@ if (aboutGallery) {
   const clamp = v => Math.max(0, Math.min(1, v));
   function paint() {
     raf = 0;
+    if (document.body.classList.contains('orbital-active')) return;
     const h = Math.max(1,innerHeight);
     const t = reduce.matches ? 0 : Math.max(0,scrollY / h);
     const boxes = sections.map(el => el.getBoundingClientRect());
