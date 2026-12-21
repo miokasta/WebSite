@@ -292,6 +292,12 @@ body.journey.orbital-active #booking.site-footer:focus-within > div {
   opacity: 1;
 }
 .orbital-active #music { --chapter-accent: #a5a9ff; }
+body.journey.orbital-active #music {
+  margin-block-end: clamp(220px, 60svh, 520px);
+}
+@media (max-width: 700px) {
+  body.journey.orbital-active #music { margin-block-end: 35svh; }
+}
 .orbital-active #remixes { --chapter-accent: #bca1ff; }
 .orbital-active #videos { --chapter-accent: #91beff; }
 .orbital-active #about { --chapter-accent: #a7b4ee; }

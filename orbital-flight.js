@@ -301,6 +301,22 @@
     const chapters = ['music', 'remixes', 'videos', 'about', 'community', 'booking']
       .map(id => document.getElementById(id))
       .filter(Boolean);
+    const galleryArtwork = [...document.querySelectorAll('#music .release-cover img')].slice(0, 3);
+    const galleryTextures = galleryArtwork.map(img => {
+      const map = gl.createTexture();
+      function loadArtwork() {
+        if (!img.naturalWidth) return;
+        gl.bindTexture(gl.TEXTURE_2D, map);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+      }
+      if (img.complete) loadArtwork();
+      else img.addEventListener('load', loadArtwork, { once: true });
+      return map;
+    });
     const bookingWordmark = document.querySelector('.booking-wordmark');
     const liveSection = document.getElementById('videos');
     const aboutSection = document.getElementById('about');
@@ -502,6 +518,21 @@
 
       const record = visibility(1);
       const recordZ = zoneZ(1);
+      const discover = ease(0.07, 0.38, chapter) * (1 - ease(0.91, 1.37, chapter));
+      if (discover > 0.01) {
+        galleryTextures.forEach((map, i) => {
+          if (!galleryArtwork[i].naturalWidth) return;
+          const x = (1.9 + (i - 1) * 3.45) * scaleX;
+          const yaw = (i - 1) * -0.49;
+          const size = i === 1 ? 3.15 : 2.55;
+          const face = [[size * Math.cos(yaw), 0, size * Math.sin(yaw)], [0, size, 0], basis[2]];
+          gl.bindTexture(gl.TEXTURE_2D, map);
+          gl.uniform1f(uniforms.artwork, 1);
+          const depth = i === 0 ? -19.1 : i === 1 ? -16.0 : -22.4;
+          draw(frame, [x, 0.85 + i * 0.16, depth], face, tint, discover, 1);
+        });
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+      }
       const bend = ease(1.04, 1.84, chapter);
       const recordAxis = [mix(2.75, 0.7, bend) * scaleX, mix(-0.57, -0.97, bend), recordZ - 5.1 * bend];
       const ringHeight = mix(1, 0.32, bend);
@@ -513,6 +544,12 @@
       const remix = visibility(2);
       const rise = ease(2.24, 3.10, chapter);
       const waveAxes = [axes[0], [0, mix(1, 0.40, rise), rise * 0.42], axes[2]];
+      const descend = ease(1.12, 1.46, chapter) * (1 - ease(1.81, 2.02, chapter));
+      for (const [y, offset, color] of [[-2.8, 0, [0.69, 0.72, 1]], [-6.7, -2.1, [0.56, 0.39, 0.93]]]) {
+        const z = zoneZ(2) + 8.8 + offset;
+        draw(wave, [0, y, z], waveAxes, color, descend, 4);
+        draw(thread, [0, y + 0.19, z - 0.10], waveAxes, [0.85, 0.88, 1], descend * 0.86, 4);
+      }
       for (let i = 0; i < 4 && remix > 0.01; i++) {
         const offset = Math.sin(beat * 1.5 + i * 0.82) * 0.11;
         const y = mix(-1.60 + i * 0.48, 1.84 + i * 0.34, rise) + offset;
@@ -638,14 +675,17 @@
       const wander = ease(0, 0.81, chapter);
       // Release settles before the following movement picks up speed.
       const onward = chapter - 0.18 * (1 - Math.exp(-chapter / 0.18));
+      const swingRight = ease(0.09, 0.46, chapter) * (1 - ease(0.78, 1.15, chapter));
+      const holdDepth = ease(0.02, 0.32, chapter) * (1 - ease(0.43, 0.93, chapter));
+      const dive = ease(1.09, 1.73, chapter) * (1 - ease(1.77, 2.23, chapter));
       const eye = add(openingEye, [
-        wander * (wx * (mobile ? 0.51 : 0.85) + glanceX * 0.48),
-        wander * (wy * 0.43 + glanceY * 0.23),
-        -zoneSpacing * onward,
+        wander * (wx * (mobile ? 0.51 : 0.85) + glanceX * 0.48) + swingRight * (mobile ? 1.55 : 3.65),
+        wander * (wy * 0.43 + glanceY * 0.23) - dive * (mobile ? 1.35 : 2.85),
+        -zoneSpacing * onward + holdDepth * 2.95,
       ]);
       const forward = unit(add(heading, [
-        wander * (-wx * 0.095 + glanceX * 0.053),
-        wander * (wy * 0.028 + glanceY * 0.036),
+        wander * (-wx * 0.095 + glanceX * 0.053) - swingRight * (mobile ? 0.10 : 0.21),
+        wander * (wy * 0.028 + glanceY * 0.036) - dive * (mobile ? 0.20 : 0.46),
         0,
       ]));
       const right = unit(cross(forward, bankUp));
@@ -697,18 +737,19 @@
         scale(openingRight, (2 * finalX - 1) * finalDepth * aspect / fov)),
         scale(openingUp, (1 - 2 * finalY) * finalDepth / fov));
       const coverCenter = blend(center, framedCenter, extract);
-      const angle = mix(-Math.PI / 2 + 0.024, -1.10, facing) * (1 - turnCover);
+      const turnAway = ease(0.055, 0.41, chapter);
+      const angle = mix(-Math.PI / 2 + 0.024, -1.10, facing) * (1 - turnCover) + turnAway * 1.17;
       const panelX = add(scale(openingRight, Math.cos(angle)), scale(openingForward, Math.sin(angle)));
       const panelWidth = mix(1.56, 2 * coverSize * finalDepth / (height * fov), extract);
       const panelNormal = cross(panelX, openingUp);
       const coverBasis = [scale(panelX, panelWidth), scale(openingUp, panelWidth), panelNormal];
-      const coverLight = ease(0.516, 0.562, p) * (1 - ease(0.05, 0.40, chapter));
+      const coverLight = ease(0.516, 0.562, p) * (1 - ease(0.36, 0.69, chapter));
       const edgeCenter = add(add(coverCenter, scale(panelX, panelWidth / 2)),
-        scale(panelNormal, -0.027));
+        scale(panelNormal, -0.12));
       gl.uniform1f(uniforms.artwork, ease(0.577, 0.79, p));
       draw(frame, coverCenter, coverBasis, blue, coverLight, 1);
-      draw(frame, edgeCenter, [scale(panelNormal, 0.054), scale(openingUp, panelWidth), panelX],
-        [0.70, 0.44, 1.0], coverLight * (1 - 0.66 * turnCover), 4);
+      draw(frame, edgeCenter, [scale(panelNormal, 0.24), scale(openingUp, panelWidth), panelX],
+        [0.70, 0.52, 1.0], coverLight * mix(0.40, 0.96, swingRight), 4);
 
       // Intersecting background rings form the release's housing.
       const housing = showScene * (1 - 0.32 * settle) * (1 - nextScene);
