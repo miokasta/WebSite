@@ -259,7 +259,6 @@ const previewToggle = liveSection?.querySelector('.live-preview-toggle');
 if (videoGalleryTrack && previewToggle) {
   const screens = [...videoGalleryTrack.querySelectorAll('.video-gallery-card')];
   const previews = screens.map(screen => screen.querySelector('video'));
-  const lighting = ['void', 'pulse', 'eclipse'];
   let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let frame = 0;
 
@@ -282,7 +281,7 @@ if (videoGalleryTrack && previewToggle) {
     frame = 0;
     const center = innerHeight / 2;
     const active = screens.findIndex(screen => screen.getBoundingClientRect().bottom > center);
-    liveSection.dataset.lighting = lighting[active < 0 ? screens.length - 1 : active];
+    liveSection.dataset.lighting = (screens[active] ?? screens.at(-1)).dataset.lighting;
   }
 
   function scheduleLighting() {
@@ -293,6 +292,18 @@ if (videoGalleryTrack && previewToggle) {
     paused = !paused;
     applyPlayback();
   });
+  for (const screen of screens) {
+    const picker = screen.querySelector('.live-light-picker');
+    const buttons = picker.querySelectorAll('button');
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        screen.dataset.lighting = button.dataset.mode;
+        buttons.forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)));
+        scheduleLighting();
+      });
+    }
+    picker.hidden = false;
+  }
   window.addEventListener('scroll', scheduleLighting, { passive: true });
   window.addEventListener('resize', scheduleLighting);
   liveSection.dataset.scrollPreview = '';

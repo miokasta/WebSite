@@ -301,22 +301,6 @@
     const chapters = ['music', 'remixes', 'videos', 'about', 'community', 'booking']
       .map(id => document.getElementById(id))
       .filter(Boolean);
-    const galleryArtwork = [...document.querySelectorAll('#music .release-cover img')].slice(0, 3);
-    const galleryTextures = galleryArtwork.map(img => {
-      const map = gl.createTexture();
-      function loadArtwork() {
-        if (!img.naturalWidth) return;
-        gl.bindTexture(gl.TEXTURE_2D, map);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-      }
-      if (img.complete) loadArtwork();
-      else img.addEventListener('load', loadArtwork, { once: true });
-      return map;
-    });
     const bookingWordmark = document.querySelector('.booking-wordmark');
     const liveSection = document.getElementById('videos');
     const aboutSection = document.getElementById('about');
@@ -518,21 +502,6 @@
 
       const record = visibility(1);
       const recordZ = zoneZ(1);
-      const discover = ease(0.07, 0.38, chapter) * (1 - ease(0.91, 1.37, chapter));
-      if (discover > 0.01) {
-        galleryTextures.forEach((map, i) => {
-          if (!galleryArtwork[i].naturalWidth) return;
-          const x = (1.9 + (i - 1) * 3.45) * scaleX;
-          const yaw = (i - 1) * -0.49;
-          const size = i === 1 ? 3.15 : 2.55;
-          const face = [[size * Math.cos(yaw), 0, size * Math.sin(yaw)], [0, size, 0], basis[2]];
-          gl.bindTexture(gl.TEXTURE_2D, map);
-          gl.uniform1f(uniforms.artwork, 1);
-          const depth = i === 0 ? -19.1 : i === 1 ? -16.0 : -22.4;
-          draw(frame, [x, 0.85 + i * 0.16, depth], face, tint, discover, 1);
-        });
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-      }
       const bend = ease(1.04, 1.84, chapter);
       const recordAxis = [mix(2.75, 0.7, bend) * scaleX, mix(-0.57, -0.97, bend), recordZ - 5.1 * bend];
       const ringHeight = mix(1, 0.32, bend);
@@ -743,7 +712,7 @@
       const panelWidth = mix(1.56, 2 * coverSize * finalDepth / (height * fov), extract);
       const panelNormal = cross(panelX, openingUp);
       const coverBasis = [scale(panelX, panelWidth), scale(openingUp, panelWidth), panelNormal];
-      const coverLight = ease(0.516, 0.562, p) * (1 - ease(0.36, 0.69, chapter));
+      const coverLight = ease(0.516, 0.562, p) * (1 - ease(0.04, 0.30, chapter));
       const edgeCenter = add(add(coverCenter, scale(panelX, panelWidth / 2)),
         scale(panelNormal, -0.12));
       gl.uniform1f(uniforms.artwork, ease(0.577, 0.79, p));
