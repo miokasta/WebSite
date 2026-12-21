@@ -149,10 +149,22 @@ body.journey .orbital-flight .orbital-release {
 }
 .orbital-release .cover-art {
   position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  overflow: hidden !important;
-  clip-path: inset(50%);
+  inset: var(--release-cover-y, 48.5%) auto auto calc(30.5% + var(--release-cover-slide, 0vw)) !important;
+  width: var(--release-cover-size, 40vw) !important;
+  height: var(--release-cover-size, 40vw) !important;
+  margin: 0 !important;
+  max-width: none !important;
+  transform: translate(-50%, -50%) perspective(750px) rotateY(var(--release-cover-turn, 0deg)) !important;
+  opacity: var(--release-cover-alpha, 1);
+}
+.orbital-release .cover-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@media (max-width: 700px) {
+  .orbital-release .cover-art { left: calc(50% + var(--release-cover-slide, 0vw)) !important; }
 }
 .orbital-release .latest-copy {
   display: block;
@@ -531,13 +543,13 @@ body.journey.orbital-active #about .about-gallery::after {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse 58% 75% at var(--portrait-x, 50%) var(--portrait-y, 45%), #9baedd42, transparent 75%);
+  background: radial-gradient(ellipse 58% 75% at var(--portrait-x, 50%) var(--portrait-y, 45%), #9baedd20, transparent 75%);
   mix-blend-mode: screen;
 }
-body.journey.orbital-active #about .about-gallery .about-photo {
-  -webkit-mask-image: radial-gradient(ellipse 82% 83% at var(--portrait-x, 50%) var(--portrait-y, 45%), black 24%, transparent 92%);
-  mask-image: radial-gradient(ellipse 82% 83% at var(--portrait-x, 50%) var(--portrait-y, 45%), black 24%, transparent 92%);
-  filter: brightness(calc(.40 + var(--portrait-reveal, 1) * .60));
+body.journey.orbital-active #about .about-gallery .about-photo.active {
+  -webkit-mask-image: radial-gradient(ellipse farthest-corner at center, black 76%, transparent 100%);
+  mask-image: radial-gradient(ellipse farthest-corner at center, black 76%, transparent 100%);
+  background: #070810;
 }
 body.journey.orbital-active #booking.site-footer {
   border-top-color: #c4b4ff44 !important;

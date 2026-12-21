@@ -6,7 +6,7 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   if (!intro || !release || !header || motion.matches) return;
 
-  const cover = release.querySelector('.official-cover img');
+
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true });
   if (!gl) { console.warn("Orbital stage: WebGL is unavailable"); return; }
@@ -41,8 +41,7 @@
   const fragmentSource = `
     precision mediump float;
     uniform vec3 eye, color, keyLight, releaseLight;
-    uniform float mode, strength, artwork, keyPower, releasePower;
-    uniform sampler2D coverMap;
+    uniform float mode, strength, keyPower, releasePower;
     varying vec3 point, surface;
     varying vec2 texCoord;
     varying float distanceToEye;
@@ -66,15 +65,6 @@
       } else if (mode > 1.5) {
         float glow = 1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5));
         gl_FragColor = vec4(color, strength * glow * (0.3 + texCoord.x * 0.7));
-      } else if (mode > 0.5) {
-        vec2 edge = min(texCoord, 1.0 - texCoord);
-        float rim = 1.0 - smoothstep(0.001, 0.012, min(edge.x, edge.y));
-        vec3 print = texture2D(coverMap, vec2(texCoord.x, 1.0 - texCoord.y)).rgb;
-        float sweep = smoothstep(0.52, 0.78, texCoord.x + artwork * 0.85);
-        vec3 glass = vec3(0.055, 0.032, 0.125) * (0.45 + 0.55 * texCoord.x);
-        vec3 ink = mix(glass, print, artwork * mix(0.64, 1.0, sweep));
-        float edgeLight = mix(0.84, 0.24, artwork);
-        gl_FragColor = vec4(mix(ink, vec3(0.62, 0.40, 1.0), rim * edgeLight), strength);
       } else {
         vec3 n = normalize(surface);
         vec3 viewDirection = normalize(eye - point);
@@ -124,7 +114,7 @@
   gl.useProgram(program);
   const uniforms = Object.fromEntries([
     'eye', 'right', 'up', 'forward', 'origin', 'axisX', 'axisY', 'axisZ',
-    'projection', 'pixelRatio', 'mode', 'color', 'strength', 'artwork', 'coverMap',
+    'projection', 'pixelRatio', 'mode', 'color', 'strength',
     'keyLight', 'releaseLight', 'keyPower', 'releasePower',
   ].map(name => [name, gl.getUniformLocation(program, name)]));
   const attributes = ['position', 'normal', 'uv'].map(name => gl.getAttribLocation(program, name));
@@ -235,26 +225,10 @@
       0, 0, 1, random() ** 2, 0);
   }
   const stars = buffer(starVertices, null, gl.POINTS);
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE,
-    new Uint8Array([12, 9, 24, 255]));
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.uniform1i(uniforms.coverMap, 0);
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   // Keep independent alpha for compositing over the original art.
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
-  // Wait for the official cover before taking the static release out of flow.
-  function start() {
-    if (!cover.naturalWidth || motion.matches) return;
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cover);
-    mountStage();
-  }
 
   function mountStage() {
     const track = document.createElement('div');
@@ -327,9 +301,8 @@
       track.remove();
       world.remove();
       document.body.classList.remove('orbital-active');
-      bookingWordmark?.removeAttribute('style');
       liveSection?.style.removeProperty('--stage-exit');
-      aboutSection?.style.removeProperty('--portrait-reveal');
+      bookingWordmark?.removeAttribute('style');
       portraitGallery?.removeEventListener('pointermove', lightPortrait);
       portraitGallery?.removeEventListener('pointerdown', lightPortrait);
       portraitGallery?.removeEventListener('pointerleave', resetPortraitLight);
@@ -588,7 +561,6 @@
       const chapter = followChapters(distance);
       const nextScene = ease(0.025, 0.85, chapter);
       liveSection?.style.setProperty('--stage-exit', ease(3.27, 3.64, chapter).toFixed(3));
-      aboutSection?.style.setProperty('--portrait-reveal', ease(3.42, 3.88, chapter).toFixed(3));
       if (bookingWordmark) {
         const signature = ease(5.21, 5.96, chapter);
         bookingWordmark.style.setProperty('--booking-title-alpha', signature.toFixed(3));
@@ -634,9 +606,6 @@
       ];
       const roll = (mobile ? 0.047 : 0.039) * bank;
       const bankUp = [Math.sin(roll), Math.cos(roll), 0];
-      const openingForward = unit(heading);
-      const openingRight = unit(cross(openingForward, bankUp));
-      const openingUp = cross(openingRight, openingForward);
       glanceX = mix(glanceX, aimX, 0.16);
       glanceY = mix(glanceY, aimY, 0.16);
       const wy = Math.sin(chapter * 0.82);
@@ -690,35 +659,18 @@
       gl.uniform3fv(uniforms.releaseLight, innerLight);
       gl.uniform1f(uniforms.releasePower, 1.08 * reflection + 0.13 * reveal);
 
-      const finalDepth = 3.4;
-      const finalX = mobile ? 0.50 : 0.305;
       const finalY = mobile ? 0.294 : 0.485;
       const coverSize = mobile
         ? Math.min(width * 0.8, height * 0.53)
         : Math.min(width * 0.414, height * 0.80);
       release.style.setProperty('--orbital-copy-top', (height * finalY + coverSize / 2 + 16) + 'px');
 
-      // The release starts nested in the rig, then travels toward a responsive framing point.
-      const facing = ease(0.535, 0.61, p);
-      const turnCover = ease(0.60, 0.90, p);
       const extract = ease(0.62, 0.91, p);
-      const framedCenter = add(add(add(openingEye, scale(openingForward, finalDepth)),
-        scale(openingRight, (2 * finalX - 1) * finalDepth * aspect / fov)),
-        scale(openingUp, (1 - 2 * finalY) * finalDepth / fov));
-      const coverCenter = blend(center, framedCenter, extract);
-      const turnAway = ease(0.055, 0.41, chapter);
-      const angle = mix(-Math.PI / 2 + 0.024, -1.10, facing) * (1 - turnCover) + turnAway * 1.17;
-      const panelX = add(scale(openingRight, Math.cos(angle)), scale(openingForward, Math.sin(angle)));
-      const panelWidth = mix(1.56, 2 * coverSize * finalDepth / (height * fov), extract);
-      const panelNormal = cross(panelX, openingUp);
-      const coverBasis = [scale(panelX, panelWidth), scale(openingUp, panelWidth), panelNormal];
-      const coverLight = ease(0.516, 0.562, p) * (1 - ease(0.04, 0.30, chapter));
-      const edgeCenter = add(add(coverCenter, scale(panelX, panelWidth / 2)),
-        scale(panelNormal, -0.12));
-      gl.uniform1f(uniforms.artwork, ease(0.577, 0.79, p));
-      draw(frame, coverCenter, coverBasis, blue, coverLight, 1);
-      draw(frame, edgeCenter, [scale(panelNormal, 0.24), scale(openingUp, panelWidth), panelX],
-        [0.70, 0.52, 1.0], coverLight * mix(0.40, 0.96, swingRight), 4);
+      release.style.setProperty('--release-cover-size', coverSize + 'px');
+      release.style.setProperty('--release-cover-y', finalY * 100 + '%');
+      release.style.setProperty('--release-cover-slide', (-swingRight * (mobile ? 16 : 33)) + 'vw');
+      release.style.setProperty('--release-cover-turn', (-swingRight * (mobile ? 28 : 57)) + 'deg');
+      release.style.setProperty('--release-cover-alpha', 1 - ease(0.04, 0.30, chapter));
 
       // Intersecting background rings form the release's housing.
       const housing = showScene * (1 - 0.32 * settle) * (1 - nextScene);
@@ -780,6 +732,5 @@
     if (linkedSection) requestAnimationFrame(() => linkedSection.scrollIntoView({ behavior: 'instant' }));
   }
 
-  if (cover.complete) start();
-  else cover.addEventListener('load', start, { once: true });
+  mountStage();
 })();
