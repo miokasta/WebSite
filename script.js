@@ -254,84 +254,51 @@ if (youtubeFrames.length) {
 }
 
 const videoGalleryTrack = document.querySelector('.video-gallery-track');
-const liveControls = document.querySelector('.live-controls');
-if (videoGalleryTrack && liveControls) {
-  const liveSection = liveControls.closest('#videos');
-  const setButtons = [...liveControls.querySelectorAll('.live-set-picker button')];
-  const lightButtons = [...liveControls.querySelectorAll('.live-light-picker button')];
-  const screens = setButtons.map(button => document.getElementById(button.getAttribute('aria-controls')));
+const liveSection = document.querySelector('#videos');
+const previewToggle = liveSection?.querySelector('.live-preview-toggle');
+if (videoGalleryTrack && previewToggle) {
+  const screens = [...videoGalleryTrack.querySelectorAll('.video-gallery-card')];
   const previews = screens.map(screen => screen.querySelector('video'));
-  const previewToggle = liveControls.querySelector('.live-preview-toggle');
-  let activeSet = 0;
-  let touchStart;
-  let suppressTapUntil = 0;
+  const lighting = ['void', 'pulse', 'eclipse'];
+  let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let frame = 0;
 
-  function updatePreviewControl() {
-    previewToggle.textContent = previews[activeSet].paused ? 'Play preview' : 'Pause preview';
-  }
-
-  previews.forEach(video => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  function applyPlayback() {
+    previewToggle.textContent = paused ? 'Play previews' : 'Pause previews';
+    previews.forEach(video => {
       video.autoplay = false;
-      video.dataset.previewPaused = 'true';
-      video.pause();
-    }
-    video.addEventListener('play', updatePreviewControl);
-    video.addEventListener('pause', updatePreviewControl);
-  });
-  previewToggle.addEventListener('click', () => {
-    const video = previews[activeSet];
-    if (video.paused) {
-      delete video.dataset.previewPaused;
-      video.play().catch(() => {});
-    } else {
-      video.dataset.previewPaused = 'true';
-      video.pause();
-    }
-  });
-
-  function setLighting(button) {
-    liveSection.dataset.lighting = button.dataset.lighting;
-    lightButtons.forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)));
-  }
-
-  function selectSet(index) {
-    activeSet = (index + screens.length) % screens.length;
-    screens.forEach((screen, i) => {
-      const selected = i === activeSet;
-      screen.hidden = !selected;
-      screen.classList.toggle('active', selected);
-      setButtons[i].setAttribute('aria-pressed', String(selected));
-      if (!selected) previews[i].pause();
+      if (paused) {
+        video.dataset.previewPaused = 'true';
+        video.pause();
+      } else {
+        delete video.dataset.previewPaused;
+        const bounds = video.getBoundingClientRect();
+        if (bounds.bottom > 0 && bounds.top < innerHeight) video.play().catch(() => {});
+      }
     });
-    setLighting(lightButtons[activeSet]);
-    updatePreviewControl();
   }
 
-  setButtons.forEach((button, index) => button.addEventListener('click', () => selectSet(index)));
-  lightButtons.forEach(button => button.addEventListener('click', () => setLighting(button)));
-  videoGalleryTrack.addEventListener('pointerdown', event => {
-    if (event.isPrimary && event.pointerType === 'touch') touchStart = [event.clientX, event.clientY];
-  }, { passive: true });
-  videoGalleryTrack.addEventListener('pointercancel', () => { touchStart = undefined; });
-  videoGalleryTrack.addEventListener('pointerup', event => {
-    if (!touchStart || !event.isPrimary) return;
-    const dx = event.clientX - touchStart[0];
-    const dy = event.clientY - touchStart[1];
-    touchStart = undefined;
-    if (Math.abs(dx) < Math.max(56, 1.5 * Math.abs(dy))) return;
-    suppressTapUntil = performance.now() + 350;
-    selectSet(activeSet + (dx < 0 ? 1 : -1));
-  }, { passive: true });
-  videoGalleryTrack.addEventListener('click', event => {
-    if (event.detail && performance.now() < suppressTapUntil) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  }, { capture: true });
+  function lightCurrentSet() {
+    frame = 0;
+    const center = innerHeight / 2;
+    const active = screens.findIndex(screen => screen.getBoundingClientRect().bottom > center);
+    liveSection.dataset.lighting = lighting[active < 0 ? screens.length - 1 : active];
+  }
 
-  selectSet(0);
-  liveControls.hidden = false;
+  function scheduleLighting() {
+    if (!frame) frame = requestAnimationFrame(lightCurrentSet);
+  }
+
+  previewToggle.addEventListener('click', () => {
+    paused = !paused;
+    applyPlayback();
+  });
+  window.addEventListener('scroll', scheduleLighting, { passive: true });
+  window.addEventListener('resize', scheduleLighting);
+  liveSection.dataset.scrollPreview = '';
+  lightCurrentSet();
+  applyPlayback();
+  previewToggle.hidden = false;
 }
 if (videoGalleryTrack && !videoGalleryTrack.classList.contains('video-stack')) {
   const videoGalleryCards = [...videoGalleryTrack.querySelectorAll('.video-gallery-card')];

@@ -29,6 +29,9 @@
     #030409;
 }
 body.journey.orbital-active > .sky { display: none; }
+body.journey > .sky .sky-art {
+  background: radial-gradient(ellipse at 70% 43%, #272045, transparent 64%), #030409;
+}
 .orbital-art,
 .orbital-canvas,
 .orbital-shade {
@@ -39,10 +42,23 @@ body.journey.orbital-active > .sky { display: none; }
   pointer-events: none;
 }
 .orbital-art {
+  overflow: hidden;
   background:
-    linear-gradient(90deg, #050611cf, transparent 80%),
-    linear-gradient(0deg, #03040cdd, transparent 52%),
-    url("assets/brand/miokasta-hero-presskit-clean.png") 55% 28% / cover no-repeat;
+    radial-gradient(ellipse at 74% 44%, #201939, transparent 66%),
+    linear-gradient(120deg, #030409 10%, #0a0f23);
+}
+.orbital-art::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  background:
+    radial-gradient(ellipse 31% 25% at 65% 47%, #6963c44a, transparent 78%),
+    radial-gradient(ellipse 23% 34% at 57% 61%, #3c6ebf29, transparent 80%);
+  animation: orbital-nebula 16s ease-in-out infinite alternate;
+}
+@keyframes orbital-nebula {
+  from { transform: translate3d(-3%, 4%, 0) rotate(-11deg); }
+  to { transform: translate3d(6%, -5%, 0) rotate(12deg); }
 }
 .orbital-shade {
   background:
@@ -231,9 +247,8 @@ body.journey.orbital-active > .site-header { z-index: 20; }
   .orbital-flight { min-height: calc(345svh - var(--header)); }
   .orbital-art {
     background:
-      linear-gradient(90deg, #05061195, #05061113),
-      linear-gradient(0deg, #03040ceb, transparent 70%),
-      url("assets/brand/miokasta-hero-presskit-clean.png") 65% 48% / cover no-repeat;
+      radial-gradient(ellipse at 64% 36%, #211a3e, transparent 58%),
+      linear-gradient(155deg, #050611, #030409);
   }
   body.journey .orbital-flight .orbital-intro { padding: 0 6vw; }
   .orbital-intro .hero-copy { width: 100%; margin-bottom: 5svh; }
@@ -318,6 +333,54 @@ body.journey #videos[data-lighting="eclipse"] {
 }
 body.journey #videos[data-lighting] .video-stack {
   grid-template-columns: minmax(0, 1fr);
+}
+body.journey #videos[data-scroll-preview] .video-stack {
+  gap: clamp(18px, 5svh, 54px);
+}
+body.journey #videos[data-scroll-preview] .video-youtube-link {
+  min-height: clamp(320px, 65svh, 760px);
+  background: #050507;
+}
+body.journey #videos[data-scroll-preview] .video-youtube-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #05050726, transparent 45%, #050507e8);
+}
+body.journey #videos[data-scroll-preview] .video-gallery-caption {
+  position: absolute !important;
+  inset: auto 0 0 !important;
+  pointer-events: none;
+  padding: clamp(16px, 4vw, 48px);
+  color: #fff;
+}
+body.journey #videos[data-scroll-preview] .video-gallery-caption strong {
+  color: inherit;
+  font-size: clamp(14px, 2.4vw, 32px);
+  line-height: 1.18;
+  text-shadow: 0 2px 12px #000;
+}
+body.journey #videos[data-scroll-preview] .video-gallery-caption span {
+  color: #edeaf5;
+}
+.live-preview-toggle:not([hidden]) {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #d5d9e85c;
+  background: #09090d;
+  color: #f8f7ff;
+  cursor: pointer;
+}
+body.journey #videos[data-scroll-preview] .video-gallery-card:not(:last-child) video {
+  filter: none;
+  scale: none;
+}
+@media (max-width: 760px) {
+  body.journey #videos[data-scroll-preview] .video-youtube-link {
+    min-height: clamp(250px, 54svh, 490px);
+  }
+  body.journey #videos[data-scroll-preview] .panel-title { flex-wrap: wrap; gap: 8px 12px; }
 }
 .live-rig { display: none; }
 body.journey #videos[data-lighting] .video-gallery-wrap {

@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Jost:wght@200;300;400;500&family=Manrope:wght@300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20260818-05">
   <link rel="stylesheet" href="journey.css?v=1219a">
-  <link rel="stylesheet" href="orbital-flight.css?v=4">
+  <link rel="stylesheet" href="orbital-flight.css?v=6">
 </head>
 <body class="journey">
   <div class="site-opening" hidden>
@@ -139,7 +139,7 @@
     </section>
 
     <section id="videos" class="panel video-gallery-panel reveal" data-album-title="Live sets"><span id="live" aria-hidden="true"></span>
-      <div class="panel-title"><h2>Live sets</h2><a href="https://www.youtube.com/@miokasta" target="_blank" rel="noopener">View channel</a></div>
+      <div class="panel-title"><h2>Live sets</h2><a href="https://www.youtube.com/@miokasta" target="_blank" rel="noopener">View channel</a><button class="live-preview-toggle" type="button" hidden>Pause previews</button></div>
       <div class="video-gallery-wrap">
         <div class="live-rig" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <div class="video-gallery-track video-stack" aria-label="MIOKASTA video collection">
@@ -155,19 +155,6 @@
             <a class="youtube-video-frame local-video-frame video-youtube-link" href="https://www.youtube.com/watch?v=ocoEhnjEXso&amp;t=0s" target="_blank" rel="noopener" aria-label="Watch MIOKASTA TIFF Cinema set on YouTube from the beginning"><video class="site-video" src="assets/videos/session-03-hd.mp4" muted autoplay loop playsinline preload="metadata"></video></a>
             <div class="video-gallery-caption"><strong>TIFF Cinema · Progressive House · Melodic Techno</strong><span>5,949 views</span></div>
           </article>
-        </div>
-      </div>
-      <div class="live-controls" hidden>
-        <div class="live-set-picker" role="group" aria-label="Choose a live set">
-          <button type="button" aria-controls="live-euphoria" aria-pressed="true">Euphoria Glow</button>
-          <button type="button" aria-controls="live-airshow" aria-pressed="false">Toronto AirShow</button>
-          <button type="button" aria-controls="live-tiff" aria-pressed="false">TIFF Cinema</button>
-        </div>
-        <button class="live-preview-toggle" type="button">Play preview</button>
-        <div class="live-light-picker" role="group" aria-label="Stage lighting">
-          <button type="button" data-lighting="void" aria-pressed="true">Void</button>
-          <button type="button" data-lighting="pulse" aria-pressed="false">Pulse</button>
-          <button type="button" data-lighting="eclipse" aria-pressed="false">Eclipse</button>
         </div>
       </div>
     </section>
@@ -211,8 +198,8 @@
     <div class="footer-legal"><h3>Legal</h3><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a><a href="cookies.html">Cookies</a></div>
   </footer>
   <div class="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=20261220-01"></script>
-<script src="orbital-flight.js?v=2"></script>
+  <script src="script.js?v=20261220-02"></script>
+<script src="orbital-flight.js?v=3"></script>
 <script src="opening.js"></script>
 </body>
 </html>

@@ -661,8 +661,10 @@
 
       const drift = time * 0.00008;
       const showScene = ease(0.035, 0.25, p);
+      const homeOrbit = 1 - ease(0.08, 0.34, p);
       gl.depthMask(false);
-      draw(stars, [0, 0, 0], basis, [0.69, 0.75, 1], mix(0.21, 0.60, showScene), 2);
+      draw(stars, [Math.sin(drift * 2) * 0.45 * homeOrbit, 0, 0], basis,
+        [0.69, 0.75, 1], mix(0.36, 0.60, showScene), 2);
       gl.depthMask(true);
       const blue = [0.20, 0.24, 0.46];
       const silver = [0.48, 0.51, 0.70];
@@ -672,7 +674,7 @@
       const lamp = ease(0.08, 0.49, p);
       const key = [1.64 - 2.48 * lamp, 2.06 - 1.31 * lamp, 1.72 - 4.12 * lamp];
       const innerLight = add(center, [0.09, 0.48, 0.14]);
-      const fore = ease(0.04, 0.29, p);
+      const fore = mix(0.32, 1, ease(0.04, 0.29, p));
       const keyStrength = fore * (1 - ease(0.49, 0.64, p));
       gl.uniform3fv(uniforms.keyLight, key);
       gl.uniform1f(uniforms.keyPower, keyStrength * 2.0);
@@ -721,6 +723,12 @@
       ring(thinRing, [-1.60, 0.95, -25], 6.32, -0.61, 0.65, blue, 0.28 * housing);
 
       // The camera physically crosses these planes. Near edges are clipped by WebGL.
+      const homeRig = [mobile ? 0.84 : 3.18, mobile ? 1.45 : 0.65, -0.7];
+      const homeYaw = 0.53 + Math.sin(drift * 3) * 0.24;
+      const homePitch = -0.42 + Math.cos(drift * 2.4) * 0.13;
+      const homeRadius = mobile ? 2.65 : 3.20;
+      ring(chromeBand, homeRig, homeRadius, homePitch, homeYaw, blue, homeOrbit * 0.62);
+      ring(thinRing, homeRig, homeRadius * 1.12, homePitch, homeYaw, silver, homeOrbit * 0.72);
       ring(bigRing, [0.72, 0.22, -1.5], 2.42, -0.43, -0.54, violet, showScene);
       ring(thinRing, [0.72, 0.22, -1.5], 2.65, -0.43, -0.54, silver, showScene * 0.87);
       const lean = mobile ? -0.27 : -0.12;
@@ -737,7 +745,7 @@
         [0.44, 0.19, 1.0], (0.22 * reveal + 0.39 * reflection) * (1 - nextScene), 3);
       gl.depthMask(true);
       renderChapters(chapter, time, mobile, right, up, forward, nextScene);
-      if (p > 0.72) ambientTimer = setTimeout(schedule, 33);
+      if (p < 0.34 || p > 0.72) ambientTimer = setTimeout(schedule, 33);
 
     }
 
