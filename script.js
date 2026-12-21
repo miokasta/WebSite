@@ -294,7 +294,11 @@ if (videoGalleryTrack && previewToggle) {
   });
   for (const screen of screens) {
     const picker = screen.querySelector('.live-light-picker');
-    const buttons = picker.querySelectorAll('button');
+    const buttons = picker.querySelectorAll('[data-mode]');
+    const stage = screen.querySelector('.live-stage');
+    const focus = screen.querySelector('.live-focus');
+    let focusTimer;
+    let encoreTimer;
     for (const button of buttons) {
       button.addEventListener('click', () => {
         screen.dataset.lighting = button.dataset.mode;
@@ -302,6 +306,34 @@ if (videoGalleryTrack && previewToggle) {
         scheduleLighting();
       });
     }
+    function aimLight(x) {
+      stage.style.setProperty('--light-focus', (x * 100) + '%');
+      stage.style.setProperty('--light-aim', ((x - .5) * 17) + 'deg');
+    }
+    stage.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse' || event.target.closest('.video-youtube-link')) return;
+      const rect = stage.getBoundingClientRect();
+      aimLight((event.clientX - rect.left) / rect.width);
+    }, { passive: true });
+    stage.addEventListener('pointerleave', () => aimLight(.5));
+    focus.addEventListener('click', event => {
+      const rect = stage.getBoundingClientRect();
+      aimLight(event.detail ? (event.clientX - rect.left) / rect.width : .5);
+      stage.classList.add('is-focused');
+      clearTimeout(focusTimer);
+      focusTimer = setTimeout(() => {
+        stage.classList.remove('is-focused');
+        aimLight(.5);
+      }, 1000);
+    });
+    picker.querySelector('[data-encore]').addEventListener('click', () => {
+      clearTimeout(encoreTimer);
+      stage.classList.remove('is-encore');
+      void stage.offsetWidth;
+      stage.classList.add('is-encore');
+      encoreTimer = setTimeout(() => stage.classList.remove('is-encore'), 4000);
+    });
+    focus.hidden = false;
     picker.hidden = false;
   }
   window.addEventListener('scroll', scheduleLighting, { passive: true });

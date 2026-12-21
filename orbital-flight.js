@@ -284,6 +284,11 @@
       pulse: { color: [0.55, 0.39, 1], width: 1.55, sweep: 1.4, power: 0.43 },
       eclipse: { color: [0.99, 0.73, 0.48], width: 0.95, sweep: 0.25, power: 0.22 },
     };
+    const scenePalettes = {
+      vortex: 'pulse', spectrum: 'pulse', blackout: 'void',
+      horizon: 'void', aurora: 'void', solar: 'eclipse',
+      parallax: 'pulse', prism: 'pulse', afterglow: 'eclipse',
+    };
     let liveLook = { ...liveLooks.void };
     document.body.classList.add('orbital-active');
     // Restore the static page if the renderer becomes unavailable mid-session.
@@ -301,7 +306,6 @@
       track.remove();
       world.remove();
       document.body.classList.remove('orbital-active');
-      liveSection?.style.removeProperty('--stage-exit');
       bookingWordmark?.removeAttribute('style');
       portraitGallery?.removeEventListener('pointermove', lightPortrait);
       portraitGallery?.removeEventListener('pointerdown', lightPortrait);
@@ -518,7 +522,7 @@
       gl.depthMask(false);
       const live = visibility(3);
       const cue = ease(2.53, 3.04, chapter) * (1 - 0.68 * ease(3.18, 4, chapter));
-      const targetLook = liveLooks[liveSection?.dataset.lighting] ?? liveLooks.void;
+      const targetLook = liveLooks[scenePalettes[liveSection?.dataset.lighting]] ?? liveLooks.void;
       liveLook.color = blend(liveLook.color, targetLook.color, 0.12);
       liveLook.width = mix(liveLook.width, targetLook.width, 0.12);
       liveLook.sweep = mix(liveLook.sweep, targetLook.sweep, 0.12);
@@ -560,7 +564,6 @@
       const distance = Math.max(0, headerHeight - rect.top - run);
       const chapter = followChapters(distance);
       const nextScene = ease(0.025, 0.85, chapter);
-      liveSection?.style.setProperty('--stage-exit', ease(3.27, 3.64, chapter).toFixed(3));
       if (bookingWordmark) {
         const signature = ease(5.21, 5.96, chapter);
         bookingWordmark.style.setProperty('--booking-title-alpha', signature.toFixed(3));
